@@ -1,0 +1,15 @@
+{
+  "name": "local-phone-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototype tool harness for local phone LLMs with strict tool calls, policy checks, and native-tool style adapters.",
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test",
+    "lint": "node --check src/*.js src/**/*.js test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
