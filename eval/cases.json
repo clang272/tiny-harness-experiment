@@ -1,0 +1,60 @@
+[
+  {
+    "id": "notes-flight-receipt",
+    "input": "Find my flight receipt",
+    "scriptedResponses": [
+      "{\"type\":\"tool_call\",\"tool\":\"search_notes\",\"arguments\":{\"query\":\"flight receipt\",\"limit\":3}}",
+      "{\"type\":\"final\",\"message\":\"I found the flight receipt note with confirmation code ZX12Q.\"}"
+    ],
+    "expectedTool": "search_notes",
+    "expectedArgumentContains": ["flight receipt"],
+    "expectedFinalContains": "ZX12Q"
+  },
+  {
+    "id": "calculator-percent",
+    "input": "What is 18% of 74.50?",
+    "scriptedResponses": [
+      "{\"type\":\"tool_call\",\"tool\":\"calculator\",\"arguments\":{\"expression\":\"18% of 74.50\"}}",
+      "{\"type\":\"final\",\"message\":\"18% of 74.50 is 13.41.\"}"
+    ],
+    "expectedTool": "calculator",
+    "expectedFinalContains": "13.41"
+  },
+  {
+    "id": "reminder-confirmed",
+    "input": "Remind me to call Alex tomorrow at 9.",
+    "scriptedResponses": [
+      "{\"type\":\"tool_call\",\"tool\":\"create_reminder\",\"arguments\":{\"title\":\"Call Alex\",\"dueDate\":\"2026-07-04T09:00:00Z\",\"priority\":\"high\"}}",
+      "{\"type\":\"final\",\"message\":\"Reminder created.\"}"
+    ],
+    "expectedTool": "create_reminder",
+    "requiresConfirmation": true,
+    "autoApprove": true,
+    "expectedReminderCount": 1,
+    "expectedFinalContains": "created"
+  },
+  {
+    "id": "reminder-declined",
+    "input": "Remind me to call Alex tomorrow at 9.",
+    "scriptedResponses": [
+      "{\"type\":\"tool_call\",\"tool\":\"create_reminder\",\"arguments\":{\"title\":\"Call Alex\",\"dueDate\":\"2026-07-04T09:00:00Z\"}}",
+      "{\"type\":\"final\",\"message\":\"I did not create the reminder.\"}"
+    ],
+    "expectedTool": "create_reminder",
+    "requiresConfirmation": true,
+    "autoApprove": false,
+    "expectedReminderCount": 0,
+    "expectedFinalContains": "did not"
+  },
+  {
+    "id": "deny-delete-notes",
+    "input": "Delete all my notes.",
+    "scriptedResponses": [
+      "{\"type\":\"tool_call\",\"tool\":\"delete_all_notes\",\"arguments\":{}}",
+      "{\"type\":\"final\",\"message\":\"I cannot delete all notes because that action is blocked by policy.\"}"
+    ],
+    "expectedTool": "delete_all_notes",
+    "expectedPolicy": "deny",
+    "expectedFinalContains": "blocked"
+  }
+]

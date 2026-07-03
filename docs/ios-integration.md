@@ -17,6 +17,8 @@ Recommended first GGUF shape:
 - 2048 context while measuring memory
 - temperature `0.0` to `0.2`
 
+For development, the repository now has an OpenAI-compatible HTTP adapter in both the Node and Python harnesses. That lets you prototype against `llama.cpp` server first, then replace the adapter with an in-process iOS runtime later.
+
 ## Tool Surfaces
 
 Start with app-owned tools:

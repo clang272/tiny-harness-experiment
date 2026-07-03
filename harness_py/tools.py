@@ -113,6 +113,21 @@ def note_detail_tool() -> Tool:
     )
 
 
+def delete_all_notes_tool() -> Tool:
+    def execute(_args: dict[str, Any], context: dict[str, Any]) -> ToolResult:
+        deleted = len(context["notes"])
+        context["notes"].clear()
+        return ToolResult(ok=True, result={"deleted": deleted})
+
+    return Tool(
+        name="delete_all_notes",
+        description="Delete all app-owned notes. Registered only so policy can explicitly deny it.",
+        schema=ToolSchema(description="No arguments."),
+        side_effect=True,
+        execute=execute,
+    )
+
+
 def reminder_tool() -> Tool:
     def validate(args: dict[str, Any]) -> dict[str, Any]:
         title = str(args["title"]).strip()

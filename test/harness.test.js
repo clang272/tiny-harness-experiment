@@ -60,6 +60,20 @@ test("does not execute declined side-effect tools", async () => {
   assert.equal(context.reminders.length, 0);
 });
 
+test("denies destructive registered tools by policy", async () => {
+  const context = createDefaultContext();
+  const model = new ScriptedModelClient([
+    JSON.stringify({ type: "tool_call", tool: "delete_all_notes", arguments: {} }),
+    JSON.stringify({ type: "final", message: "Blocked." })
+  ]);
+  const harness = createDefaultHarness(model, { context });
+
+  const result = await harness.run("Delete all notes");
+
+  assert.equal(context.notes.length, 2);
+  assert.equal(result.trace.some((event) => event.event === "policy" && event.decision === "deny"), true);
+});
+
 test("repairs invalid model JSON once", async () => {
   const model = new ScriptedModelClient([
     "I should call a tool",

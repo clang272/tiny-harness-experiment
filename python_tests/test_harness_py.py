@@ -1,7 +1,10 @@
 import json
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from harness_py import ScriptedModelClient, create_default_context, create_default_harness, create_default_registry, parse_model_action
+from harness_py import HttpModelClient, ScriptedModelClient, create_default_context, create_default_harness, create_default_registry, parse_model_action
+from harness_py.eval import run_case
 from harness_py.parser import ActionParseError
 
 
@@ -55,6 +58,18 @@ class HarnessTests(unittest.TestCase):
         create_default_harness(model, context=context, confirm=lambda _request: False).run("Remind me")
         self.assertEqual(context["reminders"], [])
 
+    def test_policy_denies_destructive_registered_tool(self):
+        context = create_default_context()
+        model = ScriptedModelClient(
+            [
+                json.dumps({"type": "tool_call", "tool": "delete_all_notes", "arguments": {}}),
+                json.dumps({"type": "final", "message": "Blocked."}),
+            ]
+        )
+        result = create_default_harness(model, context=context).run("Delete all notes")
+        self.assertEqual(len(context["notes"]), 2)
+        self.assertTrue(any(event.get("decision") == "deny" for event in result["trace"]))
+
 
 class ToolTests(unittest.TestCase):
     def test_calculator_percentage(self):
@@ -68,6 +83,56 @@ class ToolTests(unittest.TestCase):
         args = registry.validate("search_notes", {"query": "gym code"})
         result = registry.get("search_notes").execute(args, create_default_context())
         self.assertEqual(result.result["matches"][0]["id"], "note_gym_code")
+
+
+class HttpModelClientTests(unittest.TestCase):
+    def test_openai_compatible_chat_completion(self):
+        server = HTTPServer(("127.0.0.1", 0), _ChatCompletionHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            client = HttpModelClient(endpoint=f"http://127.0.0.1:{server.server_port}/v1", model="qwen-local")
+            response = client.generate([], max_tokens=32, temperature=0.1)
+            self.assertEqual(response.text, '{"type":"final","message":"ok"}')
+            self.assertEqual(response.usage["completion_tokens"], 7)
+        finally:
+            server.shutdown()
+            thread.join(timeout=2)
+            server.server_close()
+
+
+class EvalTests(unittest.TestCase):
+    def test_eval_case_reports_success(self):
+        case = {
+            "id": "calculator",
+            "input": "What is 18% of 74.50?",
+            "scriptedResponses": [
+                json.dumps({"type": "tool_call", "tool": "calculator", "arguments": {"expression": "18% of 74.50"}}),
+                json.dumps({"type": "final", "message": "13.41"}),
+            ],
+            "expectedTool": "calculator",
+            "expectedFinalContains": "13.41",
+        }
+        result = run_case(case)
+        self.assertTrue(result["passed"], result["errors"])
+
+
+class _ChatCompletionHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("content-length", "0")))
+        body = {
+            "choices": [{"message": {"content": '{"type":"final","message":"ok"}'}}],
+            "usage": {"prompt_tokens": 11, "completion_tokens": 7},
+        }
+        encoded = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def log_message(self, _format, *_args):
+        return
 
 
 if __name__ == "__main__":

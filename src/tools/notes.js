@@ -59,6 +59,23 @@ export function createGetNoteDetailTool() {
   };
 }
 
+export function createDeleteAllNotesTool() {
+  return {
+    name: "delete_all_notes",
+    description: "Delete all app-owned notes. Registered only so policy can explicitly deny it.",
+    sideEffect: true,
+    schema: {
+      description: "No arguments.",
+      properties: {}
+    },
+    execute(_args, context) {
+      const deleted = context.notes.length;
+      context.notes.splice(0, context.notes.length);
+      return { ok: true, result: { deleted } };
+    }
+  };
+}
+
 function scoreNote(note, terms) {
   const title = note.title.toLowerCase();
   const body = note.body.toLowerCase();

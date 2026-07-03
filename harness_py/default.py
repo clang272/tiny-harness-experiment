@@ -4,7 +4,7 @@ from .harness import Harness
 from .model import ModelClient
 from .policy import PolicyEngine
 from .registry import ToolRegistry
-from .tools import calculator_tool, current_time_tool, note_detail_tool, reminder_tool, search_notes_tool
+from .tools import calculator_tool, current_time_tool, delete_all_notes_tool, note_detail_tool, reminder_tool, search_notes_tool
 
 
 def create_default_registry() -> ToolRegistry:
@@ -14,6 +14,7 @@ def create_default_registry() -> ToolRegistry:
             calculator_tool(),
             search_notes_tool(),
             note_detail_tool(),
+            delete_all_notes_tool(),
             reminder_tool(),
         ]
     )
@@ -51,6 +52,7 @@ def create_default_harness(
         policy=PolicyEngine(
             auto_allow=["get_current_time", "calculator", "search_notes", "get_note_detail"],
             require_confirmation=["create_reminder"],
+            deny=["delete_all_notes"],
         ),
         context=context or create_default_context(),
         confirm=confirm,

@@ -3,7 +3,7 @@ import { PolicyEngine } from "./policy.js";
 import { ToolRegistry } from "./registry.js";
 import { createCalculatorTool } from "./tools/calculator.js";
 import { createCurrentTimeTool } from "./tools/currentTime.js";
-import { createGetNoteDetailTool, createSearchNotesTool } from "./tools/notes.js";
+import { createDeleteAllNotesTool, createGetNoteDetailTool, createSearchNotesTool } from "./tools/notes.js";
 import { createReminderTool } from "./tools/reminders.js";
 
 export function createDefaultRegistry() {
@@ -12,6 +12,7 @@ export function createDefaultRegistry() {
     createCalculatorTool(),
     createSearchNotesTool(),
     createGetNoteDetailTool(),
+    createDeleteAllNotesTool(),
     createReminderTool()
   ]);
 }
@@ -48,7 +49,8 @@ export function createDefaultHarness(model, options = {}) {
     registry,
     policy: options.policy ?? new PolicyEngine({
       autoAllow: ["get_current_time", "calculator", "search_notes", "get_note_detail"],
-      requireConfirmation: ["create_reminder"]
+      requireConfirmation: ["create_reminder"],
+      deny: ["delete_all_notes"]
     }),
     context: options.context ?? createDefaultContext(),
     confirm: options.confirm,

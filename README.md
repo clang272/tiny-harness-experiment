@@ -17,6 +17,8 @@ The harness treats the model as an untrusted planner. The model can only emit st
   - `get_note_detail`
 - Side-effect tool:
   - `create_reminder`, gated by confirmation
+- Explicitly denied destructive tool:
+  - `delete_all_notes`, registered so policy-deny behavior is testable
 - OpenAI-compatible HTTP model adapter for `llama.cpp` server style runtimes
 - Scripted model adapter for deterministic tests
 
@@ -27,6 +29,7 @@ Python stdlib path, useful on the remote host:
 ```bash
 python3 -m unittest discover -s python_tests
 python3 -m harness_py.cli "Find my flight receipt"
+python3 -m harness_py.eval
 ```
 
 Node path:
@@ -38,7 +41,7 @@ npm start -- "Find my flight receipt"
 
 By default both CLIs use a scripted model so the harness runs without a real LLM.
 
-To connect a local Qwen GGUF served by `llama.cpp`:
+To connect a local Qwen GGUF served by `llama.cpp` from Node:
 
 ```bash
 MODEL_ENDPOINT=http://127.0.0.1:8080/v1 \
@@ -46,7 +49,21 @@ MODEL_NAME=qwen3.5-2b-q4 \
 npm start -- "Find my flight receipt"
 ```
 
-The Python implementation is dependency-free and mirrors the same harness behavior for environments where Node is unavailable.
+To connect from the dependency-free Python implementation:
+
+```bash
+MODEL_ENDPOINT=http://127.0.0.1:8080/v1 \
+MODEL_NAME=qwen3.5-2b-q4 \
+python3 -m harness_py.cli "Find my flight receipt" --trace-json trace.json
+```
+
+The eval runner can use scripted responses or, for cases without `scriptedResponses`, the configured model endpoint:
+
+```bash
+python3 -m harness_py.eval --json --trace-dir traces
+```
+
+The Python implementation mirrors the same harness behavior for environments where Node is unavailable.
 
 ## Model Contract
 
