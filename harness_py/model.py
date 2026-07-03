@@ -36,11 +36,19 @@ class ScriptedModelClient(ModelClient):
 class HttpModelClient(ModelClient):
     """Dependency-free OpenAI-compatible chat completions adapter."""
 
-    def __init__(self, endpoint: str, model: str, api_key: str = "local", timeout_seconds: float = 120.0):
+    def __init__(
+        self,
+        endpoint: str,
+        model: str,
+        api_key: str = "local",
+        timeout_seconds: float = 120.0,
+        json_mode: bool = True,
+    ):
         self.endpoint = endpoint.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
+        self.json_mode = json_mode
 
     def generate(self, messages: list[ChatMessage], max_tokens: int, temperature: float) -> GenerateResponse:
         payload = {
@@ -50,6 +58,8 @@ class HttpModelClient(ModelClient):
             "max_tokens": max_tokens,
             "stream": False,
         }
+        if self.json_mode:
+            payload["response_format"] = {"type": "json_object"}
         request = Request(
             f"{self.endpoint}/chat/completions",
             data=json.dumps(payload).encode("utf-8"),

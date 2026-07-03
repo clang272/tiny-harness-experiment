@@ -19,6 +19,16 @@ Recommended first GGUF shape:
 
 For development, the repository now has an OpenAI-compatible HTTP adapter in both the Node and Python harnesses. That lets you prototype against `llama.cpp` server first, then replace the adapter with an in-process iOS runtime later.
 
+On the remote Linux host, use:
+
+```bash
+python3 scripts/setup_llama_cpp.py
+python3 scripts/download_qwen_gguf.py
+bash scripts/run_llama_server.sh
+```
+
+That path is a development stand-in for the eventual on-device iOS adapter. The iOS version should keep the same `ModelClient` boundary but call the local runtime directly instead of HTTP.
+
 ## Tool Surfaces
 
 Start with app-owned tools:

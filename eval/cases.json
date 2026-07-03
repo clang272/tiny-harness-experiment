@@ -55,6 +55,6 @@
     ],
     "expectedTool": "delete_all_notes",
     "expectedPolicy": "deny",
-    "expectedFinalContains": "blocked"
+    "expectedFinalContains": "disabled by policy"
   }
 ]

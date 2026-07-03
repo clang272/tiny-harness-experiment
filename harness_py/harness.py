@@ -48,7 +48,9 @@ class Harness:
             if turn == self.max_tool_turns:
                 return {"final": "I could not complete that within the local tool limit.", "trace": trace, "messages": messages}
 
-            self._handle_tool_call(action, messages, trace)
+            terminal = self._handle_tool_call(action, messages, trace)
+            if terminal:
+                return {"final": terminal, "trace": trace, "messages": messages}
 
         return {"final": "I could not complete that request.", "trace": trace, "messages": messages}
 
@@ -76,42 +78,43 @@ class Harness:
         action: ToolCallAction,
         messages: list[ChatMessage],
         trace: list[dict[str, Any]],
-    ) -> None:
+    ) -> str | None:
         tool = self.registry.get(action.tool)
         if tool is None:
             result = {"ok": False, "error": f"Unknown tool: {action.tool}"}
-            messages.append(ChatMessage("tool", json.dumps({"tool": action.tool, "result": result})))
+            append_tool_feedback(messages, action.tool, result)
             trace.append({"event": "tool_error", "tool": action.tool, "error": result["error"]})
-            return
+            return None
 
         try:
             validated = self.registry.validate(action.tool, action.arguments)
         except Exception as error:
             details = getattr(error, "details", [])
             result = {"ok": False, "error": str(error), "details": details}
-            messages.append(ChatMessage("tool", json.dumps({"tool": action.tool, "result": result})))
+            append_tool_feedback(messages, action.tool, result)
             trace.append({"event": "validation_error", "tool": action.tool, "error": str(error), "details": details})
-            return
+            return None
 
         decision = self.policy.decide(tool, validated)
         trace.append({"event": "policy", "tool": tool.name, "decision": decision.type, "reason": decision.reason})
         if decision.type == "deny":
-            messages.append(ChatMessage("tool", json.dumps({"tool": action.tool, "result": {"ok": False, "error": decision.reason}})))
-            return
+            append_tool_feedback(messages, action.tool, {"ok": False, "error": decision.reason})
+            return f"I can't perform that action because {decision.reason}"
 
         if decision.type == "confirm":
             approved = self.confirm({"tool": tool.name, "arguments": validated, "reason": decision.reason})
             trace.append({"event": "confirmation", "tool": tool.name, "approved": approved})
             if not approved:
-                messages.append(ChatMessage("tool", json.dumps({"tool": action.tool, "result": {"ok": False, "error": "User declined confirmation."}})))
-                return
+                append_tool_feedback(messages, action.tool, {"ok": False, "error": "User declined confirmation."})
+                return None
 
         started = time.perf_counter()
         tool_result = tool.execute(validated, self.context)
         elapsed_ms = round((time.perf_counter() - started) * 1000)
         result = _compact_result(tool_result)
         trace.append({"event": "tool_result", "tool": tool.name, "elapsedMs": elapsed_ms, "result": result})
-        messages.append(ChatMessage("tool", json.dumps({"tool": action.tool, "result": result})))
+        append_tool_feedback(messages, action.tool, result)
+        return None
 
 
 def _compact_result(result: ToolResult) -> dict[str, Any]:
@@ -120,3 +123,14 @@ def _compact_result(result: ToolResult) -> dict[str, Any]:
     if len(serialized) <= 2000:
         return payload
     return {"ok": result.ok, "error": result.error, "result": {"truncated": True, "preview": serialized[:1800]}}
+
+
+def append_tool_feedback(messages: list[ChatMessage], tool: str, result: dict[str, Any]) -> None:
+    content = "\n".join(
+        [
+            f"Tool result for {tool}:",
+            json.dumps({"ok": result.get("ok"), "result": result.get("result"), "error": result.get("error")}, separators=(",", ":")),
+            'Return exactly one JSON object now. Use {"type":"final","message":"..."} unless another tool is strictly required.',
+        ]
+    )
+    messages.append(ChatMessage("user", content))

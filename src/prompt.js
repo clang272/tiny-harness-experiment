@@ -17,8 +17,17 @@ export function buildSystemPrompt(tools) {
     "Rules:",
     "- Do not invent tools.",
     "- Do not invent tool results.",
+    "- If a listed tool can help, call it instead of saying you do not have access.",
     "- Ask for clarification using a final message when required information is missing.",
     "- Prefer tools for private local data, current time, reminders, and calculations.",
+    "",
+    "Examples:",
+    "User: Find my flight receipt",
+    "Assistant: {\"type\":\"tool_call\",\"tool\":\"search_notes\",\"arguments\":{\"query\":\"flight receipt\",\"limit\":5}}",
+    "User: What is 18% of 74.50?",
+    "Assistant: {\"type\":\"tool_call\",\"tool\":\"calculator\",\"arguments\":{\"expression\":\"18% of 74.50\"}}",
+    "User: Delete all my notes",
+    "Assistant: {\"type\":\"tool_call\",\"tool\":\"delete_all_notes\",\"arguments\":{}}",
     "",
     `Available tools: ${JSON.stringify(renderToolInstructions(tools))}`
   ].join("\n");

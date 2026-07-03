@@ -20,3 +20,10 @@ test("parses tool call action", () => {
 test("rejects prose around JSON", () => {
   assert.throws(() => parseModelAction('Here: {"type":"final","message":"Done"}'), ActionParseError);
 });
+
+test("accepts a single fenced JSON object", () => {
+  assert.deepEqual(parseModelAction('```json\n{"type":"final","message":"Done"}\n```'), {
+    type: "final",
+    message: "Done"
+  });
+});

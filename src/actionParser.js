@@ -20,6 +20,7 @@ export class ActionParseError extends Error {
  * @returns {ModelAction}
  */
 export function parseModelAction(raw) {
+  raw = normalizeJsonText(raw);
   let parsed;
 
   try {
@@ -50,6 +51,32 @@ export function parseModelAction(raw) {
   }
 
   throw new ActionParseError("Model output type must be final or tool_call.", raw);
+}
+
+/**
+ * Accept a single markdown-fenced JSON object because small local models often
+ * wrap otherwise valid JSON despite explicit instructions. Prose outside the
+ * fence is still rejected.
+ *
+ * @param {string} raw
+ */
+export function normalizeJsonText(raw) {
+  const stripped = raw.trim();
+  if (!stripped.startsWith("```") || !stripped.endsWith("```")) {
+    return stripped;
+  }
+  const lines = stripped.split(/\r?\n/);
+  if (lines.length < 3) {
+    return stripped;
+  }
+  const opener = lines[0].trim().toLowerCase();
+  if (opener !== "```" && opener !== "```json") {
+    return stripped;
+  }
+  if (lines.at(-1).trim() !== "```") {
+    return stripped;
+  }
+  return lines.slice(1, -1).join("\n").trim();
 }
 
 /**

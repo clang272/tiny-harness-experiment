@@ -16,6 +16,10 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ActionParseError):
             parse_model_action('Here: {"type":"final","message":"Done"}')
 
+    def test_accept_fenced_json_only(self):
+        action = parse_model_action('```json\n{"type":"final","message":"Done"}\n```')
+        self.assertEqual(action.message, "Done")
+
 
 class HarnessTests(unittest.TestCase):
     def test_read_only_tool_loop(self):
@@ -68,6 +72,7 @@ class HarnessTests(unittest.TestCase):
         )
         result = create_default_harness(model, context=context).run("Delete all notes")
         self.assertEqual(len(context["notes"]), 2)
+        self.assertIn("delete_all_notes is disabled", result["final"])
         self.assertTrue(any(event.get("decision") == "deny" for event in result["trace"]))
 
 

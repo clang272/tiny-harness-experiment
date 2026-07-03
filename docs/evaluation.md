@@ -62,3 +62,13 @@ For real local-model evaluation, remove `scriptedResponses` from a case and set:
 MODEL_ENDPOINT=http://127.0.0.1:8080/v1
 MODEL_NAME=qwen3.5-2b-q4
 ```
+
+The checked-in `eval/real_model_cases.json` file is already shaped for endpoint-backed runs:
+
+```bash
+MODEL_ENDPOINT=http://127.0.0.1:8080/v1 \
+MODEL_NAME=qwen-local \
+python3 -m harness_py.eval --cases eval/real_model_cases.json --trace-dir traces/real
+```
+
+Use `scripts/probe_model_endpoint.py` first if the eval runner fails at the model-output parsing step.

@@ -65,6 +65,34 @@ python3 -m harness_py.eval --json --trace-dir traces
 
 The Python implementation mirrors the same harness behavior for environments where Node is unavailable.
 
+## Real Qwen Runtime Path
+
+The remote host can run this without system packages by downloading a prebuilt llama.cpp binary into ignored local directories:
+
+```bash
+python3 scripts/setup_llama_cpp.py
+python3 scripts/download_qwen_gguf.py
+bash scripts/run_llama_server.sh
+```
+
+In another shell:
+
+```bash
+python3 scripts/probe_model_endpoint.py \
+  --endpoint http://127.0.0.1:8080/v1 \
+  --model qwen-local
+
+MODEL_ENDPOINT=http://127.0.0.1:8080/v1 \
+MODEL_NAME=qwen-local \
+python3 -m harness_py.eval --cases eval/real_model_cases.json --trace-dir traces/real
+```
+
+The generated runtime/model/trace directories are ignored by git:
+
+- `runtime/`
+- `models/`
+- `traces/`
+
 ## Model Contract
 
 The model must return exactly one JSON object:

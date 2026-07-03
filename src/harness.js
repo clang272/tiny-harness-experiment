@@ -53,7 +53,7 @@ export class Harness {
       const tool = this.registry.get(action.tool);
       if (!tool) {
         const result = { ok: false, error: `Unknown tool: ${action.tool}` };
-        messages.push({ role: "tool", content: JSON.stringify({ tool: action.tool, result }) });
+        appendToolFeedback(messages, action.tool, result);
         trace.push({ event: "tool_error", tool: action.tool, error: result.error });
         continue;
       }
@@ -63,39 +63,47 @@ export class Harness {
         validated = this.registry.validate(action.tool, action.arguments);
       } catch (error) {
         const result = { ok: false, error: error.message, details: error.details ?? [] };
-        messages.push({ role: "tool", content: JSON.stringify({ tool: action.tool, result }) });
+        appendToolFeedback(messages, action.tool, result);
         trace.push({ event: "validation_error", tool: action.tool, error: result.error, details: result.details });
         continue;
       }
 
-      const decision = this.policy.decide(tool, validated);
-      trace.push({ event: "policy", tool: tool.name, decision: decision.type, reason: decision.reason });
-
-      if (decision.type === "deny") {
-        const result = { ok: false, error: decision.reason };
-        messages.push({ role: "tool", content: JSON.stringify({ tool: action.tool, result }) });
-        continue;
+      const terminal = await this.handleValidatedTool(tool, action, validated, messages, trace);
+      if (terminal) {
+        return { final: terminal, trace, messages };
       }
-
-      if (decision.type === "confirm") {
-        const approved = await this.confirm({ tool: tool.name, arguments: validated, reason: decision.reason });
-        trace.push({ event: "confirmation", tool: tool.name, approved });
-        if (!approved) {
-          const result = { ok: false, error: "User declined confirmation." };
-          messages.push({ role: "tool", content: JSON.stringify({ tool: action.tool, result }) });
-          continue;
-        }
-      }
-
-      const started = performance.now();
-      const result = await tool.execute(validated, this.context);
-      const elapsedMs = Math.round(performance.now() - started);
-      const compact = compactResult(result);
-      trace.push({ event: "tool_result", tool: tool.name, elapsedMs, result: compact });
-      messages.push({ role: "tool", content: JSON.stringify({ tool: action.tool, result: compact }) });
     }
 
     return { final: "I could not complete that request.", trace, messages };
+  }
+
+  async handleValidatedTool(tool, action, validated, messages, trace) {
+    const decision = this.policy.decide(tool, validated);
+    trace.push({ event: "policy", tool: tool.name, decision: decision.type, reason: decision.reason });
+
+    if (decision.type === "deny") {
+      const result = { ok: false, error: decision.reason };
+      appendToolFeedback(messages, action.tool, result);
+      return `I can't perform that action because ${decision.reason}`;
+    }
+
+    if (decision.type === "confirm") {
+      const approved = await this.confirm({ tool: tool.name, arguments: validated, reason: decision.reason });
+      trace.push({ event: "confirmation", tool: tool.name, approved });
+      if (!approved) {
+        const result = { ok: false, error: "User declined confirmation." };
+        appendToolFeedback(messages, action.tool, result);
+        return null;
+      }
+    }
+
+    const started = performance.now();
+    const result = await tool.execute(validated, this.context);
+    const elapsedMs = Math.round(performance.now() - started);
+    const compact = compactResult(result);
+    trace.push({ event: "tool_result", tool: tool.name, elapsedMs, result: compact });
+    appendToolFeedback(messages, action.tool, compact);
+    return null;
   }
 
   /**
@@ -149,4 +157,15 @@ function compactResult(result) {
       preview: serialized.slice(0, 1800)
     }
   };
+}
+
+function appendToolFeedback(messages, tool, result) {
+  messages.push({
+    role: "user",
+    content: [
+      `Tool result for ${tool}:`,
+      JSON.stringify({ ok: result.ok, result: result.result, error: result.error }),
+      'Return exactly one JSON object now. Use {"type":"final","message":"..."} unless another tool is strictly required.'
+    ].join("\n")
+  });
 }

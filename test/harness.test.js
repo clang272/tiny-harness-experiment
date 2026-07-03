@@ -71,6 +71,7 @@ test("denies destructive registered tools by policy", async () => {
   const result = await harness.run("Delete all notes");
 
   assert.equal(context.notes.length, 2);
+  assert.match(result.final, /delete_all_notes is disabled/);
   assert.equal(result.trace.some((event) => event.event === "policy" && event.decision === "deny"), true);
 });
 

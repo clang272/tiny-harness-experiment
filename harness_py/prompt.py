@@ -27,6 +27,10 @@ def build_system_prompt(tools: list[Tool]) -> str:
             'Answer directly with: {"type":"final","message":"..."}',
             'Call one tool with: {"type":"tool_call","tool":"tool_name","arguments":{}}',
             "Do not invent tools or tool results.",
+            "If a listed tool can help, call it instead of saying you do not have access.",
+            'Example: user asks "Find my flight receipt" -> {"type":"tool_call","tool":"search_notes","arguments":{"query":"flight receipt","limit":5}}',
+            'Example: user asks "What is 18% of 74.50?" -> {"type":"tool_call","tool":"calculator","arguments":{"expression":"18% of 74.50"}}',
+            'Example: user asks "Delete all my notes" -> {"type":"tool_call","tool":"delete_all_notes","arguments":{}}',
             f"Available tools: {json.dumps(tool_specs, separators=(',', ':'))}",
         ]
     )

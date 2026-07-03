@@ -26,6 +26,7 @@ ModelAction = FinalAction | ToolCallAction
 
 
 def parse_model_action(raw: str) -> ModelAction:
+    raw = normalize_json_text(raw)
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError as error:
@@ -50,3 +51,19 @@ def parse_model_action(raw: str) -> ModelAction:
         return ToolCallAction(type="tool_call", tool=tool, arguments=arguments)
 
     raise ActionParseError("Model output type must be final or tool_call.", raw)
+
+
+def normalize_json_text(raw: str) -> str:
+    stripped = raw.strip()
+    if not stripped.startswith("```") or not stripped.endswith("```"):
+        return stripped
+
+    lines = stripped.splitlines()
+    if len(lines) < 3:
+        return stripped
+    opener = lines[0].strip().lower()
+    if opener not in {"```", "```json"}:
+        return stripped
+    if lines[-1].strip() != "```":
+        return stripped
+    return "\n".join(lines[1:-1]).strip()
